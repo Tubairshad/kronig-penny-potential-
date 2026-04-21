@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dynamic Kronig-Penney Simulation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.js"></script>
+    <style>
+        body { font-family: Arial; background-color: #111; color: white; margin: 20px; text-align: center; }
+        .controls { background: #222; padding: 20px; border-radius: 10px; display: inline-block; margin-bottom: 20px; }
+        input[type="range"] { width: 200px; vertical-align: middle; }
+        .label { display: inline-block; width: 220px; text-align: right; margin-right: 10px; font-weight: bold; }
+        .status { margin-top: 15px; font-size: 1.2em; font-weight: bold; padding: 10px; border-radius: 5px;}
+        .allowed { background-color: rgba(0, 255, 0, 0.2); color: #0f0; }
+        .forbidden { background-color: rgba(255, 0, 0, 0.2); color: #f00; }
+    </style>
+</head>
+<body>
+
+    <h2>⚡ Interactive Quantum Wave in a Crystal</h2>
+    
+    <div class="controls">
+        <div>
+            <span class="label">Electron Energy (αa):</span>
+            <input type="range" id="energySlider" min="0.1" max="15" step="0.1" value="4.5">
+            <span id="energyVal">4.5</span>
+        </div>
+        <br>
+        <div>
+            <span class="label">Barrier Strength (P):</span>
+            <input type="range" id="pSlider" min="0" max="20" step="0.5" value="5">
+            <span id="pVal">5.0</span>
+        </div>
+        <div id="statusBox" class="status">Calculating State...</div>
+    </div>
+
+    <div id="canvasContainer"></div>
+
+<script>
+    let t = 0; // Time variable for animation
+
+    function setup() {
+        let canvas = createCanvas(800, 300);
+        canvas.parent('canvasContainer');
+    }
+
+    function draw() {
+        background(20); // Dark background for a cool "scope" look
+
+        // 1. Get user inputs
+        let alpha_a = parseFloat(document.getElementById("energySlider").value);
+        let P = parseFloat(document.getElementById("pSlider").value);
+        
+        document.getElementById("energyVal").innerText = alpha_a.toFixed(1);
+        document.getElementById("pVal").innerText = P.toFixed(1);
+
+        // 2. The Step-by-Step Kronig-Penney Calculation
+        // Left Hand Side of the equation: P * [sin(αa)/(αa)] + cos(αa)
+        let LHS = P * (sin(alpha_a) / alpha_a) + cos(alpha_a);
+        
+        // 3. Determine if the state is Allowed or Forbidden
+        let isAllowed = abs(LHS) <= 1.0;
+
+        // Update the UI Box
+        let statusBox = document.getElementById("statusBox");
+        if (isAllowed) {
+            statusBox.innerHTML = "STATUS: ALLOWED BAND (Wave Passes Through)";
+            statusBox.className = "status allowed";
+        } else {
+            statusBox.innerHTML = "STATUS: FORBIDDEN GAP (Wave Decays)";
+            statusBox.className = "status forbidden";
+        }
+
+        // 4. Draw the Crystal Lattice (Barriers)
+        let barrierWidth = 40;
+        let latticeSpacing = 100;
+        let startX = 200; // Where the crystal begins
+
+        fill(100, 150, 255, 50); // Transparent blue barriers
+        noStroke();
+        for (let x = startX; x < width; x += latticeSpacing) {
+            rect(x, 50, barrierWidth, 200); // Draw atoms
+        }
+
+        // 5. Draw the Electron Wave
+        noFill();
+        strokeWeight(3);
+        
+        // Color shifts based on state! Green = flowing, Red = decaying
+        if (isAllowed) { stroke(0, 255, 100); } 
+        else { stroke(255, 50, 50); }
+
+        beginShape();
+        for (let x = 0; x < width; x++) {
+            let amplitude = 60; // Default height of the wave
+            
+            // If it hits the crystal (x > startX) and it's a forbidden energy...
+            if (x > startX && !isAllowed) {
+                // Step-by-step decay:
+                // distance inside crystal = x - startX
+                let depth = x - startX;
+                // Decay factor: e^(-decayRate * depth)
+                let decayFactor = exp(-0.02 * depth);
+                amplitude = amplitude * decayFactor; // The wave shrinks!
+            }
+
+            // The actual wave equation: y = A * sin(kx - wt)
+            // We use alpha_a to represent the frequency/k-vector visually
+            let k = alpha_a * 0.05; 
+            let y = 150 + amplitude * sin(k * x - t);
+            
+            vertex(x, y);
+        }
+        endShape();
+
+        // Move time forward so the wave animates
+        t += 0.1; 
+    }
+</script>
+</body>
+</html>
